@@ -1,10 +1,31 @@
-# Libra — Library Management System
+# Libra: library management system
 
-A complete, deployment-ready library management system with role-based
-login (**Admin**, **Librarian**, **Member**), a full book catalog,
-circulation (issue/return) tracking with automatic overdue fines, and
-member management — all in a single Node.js app with no external
-database server required.
+[![CI](https://github.com/Shivam0832/lib-manage/actions/workflows/ci.yml/badge.svg)](https://github.com/Shivam0832/lib-manage/actions/workflows/ci.yml)
+
+A library app with separate admin, librarian and member views: a searchable catalogue, lending and returns, automatic overdue fines, and member management. It is one Node.js process with a SQLite file, so there is nothing else to install.
+
+**Stack:** Node.js, Express, SQLite, JWT, Helmet, plain HTML/CSS/JS
+
+## Security work
+
+I audited this app after building it, then fixed what I found:
+
+| Finding | Severity | Fix |
+|---|---|---|
+| A hard-coded fallback secret let anyone sign an admin token if `JWT_SECRET` was missing | High | Fallback removed; production refuses to start without a strong secret |
+| Two book fields reached the page unescaped (stored XSS) | High | Input validation, output escaping and a Content Security Policy |
+| A suspended user kept access until their token expired | Medium | The user is re-read from the database on every request |
+| No limit on login attempts | Hardening | Login and registration are rate-limited |
+
+All SQL queries are parameterized, and API tests run on every push.
+
+## Screenshots
+
+| Front desk | Catalogue |
+|---|---|
+| ![Dashboard with loan counts and a 14-day chart](docs/screenshots/dashboard.png) | ![Book catalogue with generated covers](docs/screenshots/catalog.png) |
+| **Loans and returns** | **Member view on a phone** |
+| ![List of books on loan with due dates](docs/screenshots/circulation.png) | <img src="docs/screenshots/member-phone.png" alt="Member dashboard on a phone" width="260"> |
 
 ---
 
@@ -26,7 +47,7 @@ database server required.
 ## 🗂 Project structure
 
 ```
-library-system/
+lib-manage/
 └── backend/
     ├── server.js            # Express app entry point (serves API + frontend)
     ├── db.js                # SQLite schema + first-run demo data seed
@@ -114,8 +135,8 @@ database, so it fits almost any Node host. Three easy options:
 
 ### Option C — Any VPS (DigitalOcean, EC2, etc.) with PM2
 ```bash
-git clone <your-repo>
-cd library-system/backend
+git clone https://github.com/Shivam0832/lib-manage.git
+cd lib-manage/backend
 npm install --production
 cp .env.example .env   # edit JWT_SECRET
 npm install -g pm2
@@ -172,3 +193,7 @@ can be picked from the top bar. Fonts are served from `public/fonts`
 - **Reservations table** already exists in the schema (`reservations`) — wire up routes/UI if you want hold-and-notify functionality.
 - **Email notifications** for due dates: hook into the `issues` table with a scheduled job (e.g. `node-cron`) and an email provider.
 - **Barcode scanning**: the `isbn` and `call_number` fields are ready to be matched against a barcode-scanner input in the Issue modal.
+
+## License
+
+[MIT](LICENSE)
